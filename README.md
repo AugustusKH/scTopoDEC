@@ -114,7 +114,7 @@ To run scTopoDEC on large datasets, import the large-scale model module as shown
 from scTopoDEC.api_utils import run_scTopoDEC_large_data
 ```
 
-Next, we wil run the model on the large dataset. Before that, we will define standard parameters for scTopoDEC running as the dictionary data structure below:
+Next, we will run the model on the large dataset. Before that, we will define standard parameters for scTopoDEC running as the dictionary data structure below:
 
 ```python
 stc_settings = {'n_clusters': 0, 'loss_weights': (1.0, 10.0, 0.1, 1.0)}
@@ -126,7 +126,7 @@ The model can run as follows:
 large_adata, _ = run_scTopoDEC_large_data(large_adata, sampling_cells=2000, **stc_settings)
 ```
 
-We can set the number of sampling cells from the option `sampling_cells`. We also can perform resapling by changing the number of sampling without denoising again as the model just save the pre-trained weights. We can run just only for the clustering and topological training as:
+We can set the number of sampling cells from the option `sampling_cells`. We also can perform resampling by changing the number of sampling without denoising again as the model just save the pre-trained weights. We can run just only for the clustering and topological training as:
 
 ```python
 large_adata, _ = run_scTopoDEC_large_data(large_adata, sampling_cells=5000, 
@@ -134,7 +134,7 @@ large_adata, _ = run_scTopoDEC_large_data(large_adata, sampling_cells=5000,
                                           **stc_settings)
 ```
 
-For the number of subsampled cells, we recommend sampling at least 10–20% of the total number of cells. Datasets larger than `sampling_threshold` (default 10,000 cells) are automatically subsampled to `sampling_cells` for the clustering and topological stages; smaller datasets are used in full, and `sampling_cells` has no effect. Because we recommend subsampling 10–20% of cells, raise `sampling_cells` above its 2,000 default for datasets beyond roughly 20,000 cells.. All sampling parameters are listed below:
+For the number of subsampled cells, we recommend sampling at least 10–20% of the total number of cells. Datasets larger than `sampling_threshold` (default 10,000 cells) are automatically subsampled to `sampling_cells` for the clustering and topological stages; smaller datasets are used in full, and `sampling_cells` has no effect. Because we recommend subsampling 10–20% of cells, raise `sampling_cells` above its 2,000 default for datasets beyond roughly 20,000 cells. All sampling parameters are listed below:
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
