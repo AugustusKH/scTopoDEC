@@ -1,6 +1,7 @@
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 from sklearn import metrics
+import scib
 
 
 def cluster_acc(y_true, y_pred):
@@ -56,3 +57,25 @@ def model_eval(adata, model_clusters, ground_truth):
     #print(f"Clustering performance: ACC={acc}, AMI={ami}, ARI={ari}, NMI={nmi}")
     
     return acc, ami, ari, nmi 
+
+def batch_eval(adata, batch_key, label_key, embed):
+    """
+    Calculate batch correction performance of models. 
+
+    # Arguments
+    adata : class:`anndata.AnnData`
+        A single-cell object.
+    batch_key : `str`
+        A key in `adata.obs` containing batch labels predicted from models.
+    label_key : `str`
+        A key in `adata.obs` containing known cell-type or cluster labels.
+    embed : `str`
+        A key in `adata.obsm` containing the embedding.
+
+    # Return
+        ASW_batch, iLISI_norm
+    """
+    asw_batch = scib.metrics.silhouette_batch(adata, batch_key=batch_key, label_key=label_key, embed=embed)
+    ilisi_norm = scib.metrics.ilisi_graph(adata, batch_key=batch_key, type="embed", use_rep=embed)
+    
+    return asw_batch, ilisi_norm
