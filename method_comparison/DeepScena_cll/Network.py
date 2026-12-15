@@ -10,17 +10,14 @@ class MeanAct(nn.Module):
     def forward(self, x):
         return torch.clamp(torch.exp(x), min=1e-5, max=1e6)
 
-
 class DispAct(nn.Module):
     def __init__(self):
         super(DispAct, self).__init__()
 
     def forward(self, x):
         return torch.clamp(F.softplus(x), min=1e-4, max=1e4)
-
-
 class Mutual_net(nn.Module):
-    def __init__(self, num_cluster):
+    def __init__(self,num_cluster):
         super(Mutual_net, self).__init__()
 
         self.fc1 = nn.Linear(10, 128)
@@ -45,46 +42,28 @@ class Mutual_net(nn.Module):
         x = self.last(x)
         return x
 
-
 def conv3x3(in_planes, out_planes, stride=1, groups=1, dilation=1):
-    """3x3 convolution with padding."""
-    return nn.Conv2d(
-        in_planes,
-        out_planes,
-        kernel_size=3,
-        stride=stride,
-        padding=dilation,
-        groups=groups,
-        bias=False,
-        dilation=dilation,
-    )
+    """3x3 convolution with padding"""
+    return nn.Conv2d(in_planes, out_planes, kernel_size=3, stride=stride,
+                     padding=dilation, groups=groups, bias=False, dilation=dilation)
 
 
 def conv1x1(in_planes, out_planes, stride=1):
-    """1x1 convolution."""
+    """1x1 convolution"""
     return nn.Conv2d(in_planes, out_planes, kernel_size=1, stride=stride, bias=False)
 
 
 class myBottleneck(nn.Module):
     expansion = 4
-    __constants__ = ["downsample"]
+    __constants__ = ['downsample']
 
-    def __init__(
-        self,
-        inplanes,
-        planes,
-        stride=1,
-        downsample=None,
-        groups=1,
-        base_width=64,
-        dilation=1,
-        norm_layer=None,
-    ):
+    def __init__(self, inplanes, planes, stride=1, downsample=None, groups=1,
+                 base_width=64, dilation=1, norm_layer=None):
         super(myBottleneck, self).__init__()
         if norm_layer is None:
             norm_layer = nn.BatchNorm2d
         width = 64
-
+        # Both self.conv2 and self.downsample layers downsample the input when stride != 1
         self.conv1 = conv1x1(inplanes, width)
         self.bn1 = norm_layer(width)
         self.conv2 = conv3x3(width, width, stride, groups, dilation)
@@ -112,30 +91,21 @@ class myBottleneck(nn.Module):
         if self.downsample is not None:
             identity = self.downsample(x)
 
-        # Out-of-place residual addition for safer autograd
-        out = out + identity
+        out += identity
         out = self.relu(out)
 
         return out
 
 
 class AutoEncoder(nn.Module):
-    def __init__(
-        self,
-        block,
-        layers,
-        num_classes=1000,
-        zero_init_residual=False,
-        groups=1,
-        width_per_group=64,
-        replace_stride_with_dilation=None,
-        norm_layer=None,
-    ):
+    def __init__(self, block, layers, num_classes=1000, zero_init_residual=False,
+                 groups=1, width_per_group=64, replace_stride_with_dilation=None,
+                 norm_layer=None):
         super(AutoEncoder, self).__init__()
         if norm_layer is None:
             norm_layer = nn.BatchNorm2d
         self.norm_layer = norm_layer
-
+        
         replace_stride_with_dilation = [False, False, False]
         l = [32, 64, 128]
         self.inplanes = l[0]  # 32
@@ -143,33 +113,31 @@ class AutoEncoder(nn.Module):
 
         self.groups = groups
         self.base_width = width_per_group
-
+        
         # Encoder Convolutions
         self.conv1 = nn.Conv2d(1, self.inplanes, kernel_size=5, stride=2, padding=2, bias=False)
         self.bn1 = norm_layer(self.inplanes)
-
+        
         self.layer1 = self._make_layer(block, l[0], layers[0], n_inplane=l[0])
         self.fconv1 = nn.Conv2d(l[0], l[1], kernel_size=5, stride=2, padding=2)
 
-        self.layer2 = self._make_layer(
-            block, l[1], layers[1], n_inplane=l[1], dilate=replace_stride_with_dilation[0]
-        )
+        self.layer2 = self._make_layer(block, l[1], layers[1], n_inplane=l[1],
+                                       dilate=replace_stride_with_dilation[0])
         self.fconv2 = nn.Conv2d(l[1], l[2], kernel_size=3, stride=2)
 
-        self.layer3 = self._make_layer(
-            block, l[2], layers[2], n_inplane=l[2], dilate=replace_stride_with_dilation[0]
-        )
+        self.layer3 = self._make_layer(block, l[2], layers[2], n_inplane=l[2],
+                                       dilate=replace_stride_with_dilation[0])
 
         # Latent Space (Bottleneck)
         self.fc1 = nn.Linear(128 * 3 * 3, 10)
         self.fc2 = nn.Linear(in_features=10, out_features=1152)
 
-        # Decoder Convolutions
+        # Decoder Convolutions (Ghost layers 4, 5, 6 removed!)
         self.deconv1 = nn.ConvTranspose2d(128, 64, 3, stride=2)
         self.deconv2 = nn.ConvTranspose2d(64, 32, 5, stride=2, padding=1)
         self.deconv3 = nn.ConvTranspose2d(32, 1, 4, stride=2, padding=2)
-
-        # Negative Binomial (NB) Output Layers
+        
+        # ZINB Output Layers
         self._dec_mean = nn.Sequential(nn.Linear(784, 784), MeanAct())
         self._dec_disp = nn.Sequential(nn.Linear(784, 784), DispAct())
 
@@ -177,21 +145,14 @@ class AutoEncoder(nn.Module):
         norm_layer = self.norm_layer
         layers = []
         for _ in range(0, blocks):
-            layers.append(
-                block(
-                    n_inplane,
-                    planes,
-                    groups=self.groups,
-                    base_width=self.base_width,
-                    dilation=self.dilation,
-                    norm_layer=norm_layer,
-                )
-            )
+            layers.append(block(n_inplane, planes, groups=self.groups,
+                                base_width=self.base_width, dilation=self.dilation,
+                                norm_layer=norm_layer))
         return nn.Sequential(*layers)
 
     def forward(self, x):
-        batch_size = x.size(0)
-
+        batch_size = x.size(0) # Safer than relying strictly on -1 in views
+        
         # --- Encoder ---
         x = self.conv1(x)
         x = self.bn1(x)
@@ -206,9 +167,9 @@ class AutoEncoder(nn.Module):
         x = torch.relu(x)
 
         x = self.layer3(x)
-
+        
         # Flatten for Dense layer
-        x = x.reshape(batch_size, 1152)
+        x = x.view(batch_size, 1152)
 
         # Latent space `u`
         u = self.fc1(x)
@@ -216,7 +177,7 @@ class AutoEncoder(nn.Module):
         # --- Decoder ---
         x = self.fc2(u)
         x = torch.relu(x)
-        x = x.reshape(batch_size, 128, 3, 3)
+        x = x.view(batch_size, 128, 3, 3) # Unflatten back to 2D
 
         x = self.deconv1(x)
         x = torch.relu(x)
@@ -225,11 +186,11 @@ class AutoEncoder(nn.Module):
         x = torch.relu(x)
 
         x = self.deconv3(x)
-
-        # Flatten back to 1D array of 784 genes for NB parameters
-        x1 = x.reshape(batch_size, 784)
-
+        
+        # Flatten back to 1D array of 784 genes for the output
+        x1 = x.view(batch_size, 784)
+        
         _mean = self._dec_mean(x1)
         _disp = self._dec_disp(x1)
-
+        
         return _mean, _disp, u, x
