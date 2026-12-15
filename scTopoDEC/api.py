@@ -396,8 +396,9 @@ def scTopoDEC(adata,                              # single-cell args
                             logtrans_input=log1p, 
                             normalize_input=scale)
 
-    # Restrict n_components for small datasets to prevent PCA eigensolver failure
+    # Restrict n_components and k for small datasets to prevent PCA eigensolver and kNN failure
     n_components = min(n_components, min(adata_train.n_obs, adata_train.n_vars) - 1)
+    k = min(k, adata_train.n_obs - 1)
     
     # 4. Handle batch one-hot encoding 
     n_batch = 0
