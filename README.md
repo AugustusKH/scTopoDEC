@@ -18,7 +18,7 @@ scTopoDEC can be installed directly from GitHub along with its required dependen
 
 ```bash
 pip install git+https://github.com/AugustusKH/scTopoDEC.git
-pip install gudhi pot eagerpy scikit-misc igraph leidenalg
+pip install gudhi pot eagerpy scikit-misc igraph leidenalg scib
 ```
 
 ## Quick start
